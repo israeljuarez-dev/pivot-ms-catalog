@@ -1,0 +1,378 @@
+openapi: 3.0.3
+info:
+  title: ms-catalog API
+  description: Master data of the banking system (customer profiles and account type business parameters).
+  version: 1.0.0
+servers:
+  - url: http://localhost:8085/api/v1
+    description: Local
+tags:
+  - name: CustomerProfiles
+    description: Customer profile CRUD operations (STANDARD, VIP, PYME)
+  - name: AccountTypeParameters
+    description: Account type business parameter CRUD operations
+
+paths:
+  /customer-profiles:
+    get:
+      tags: [CustomerProfiles]
+      summary: Find all active customer profiles
+      operationId: findAll
+      responses:
+        '200':
+          description: List of active profiles (empty if there are none)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/CustomerProfileResponseDto'
+    post:
+      tags: [CustomerProfiles]
+      summary: Create a customer profile
+      description: |
+        Rules:
+        - STANDARD: personal and business customers. Does not require a credit card, minimum balance or fee exemption.
+        - VIP: personal customers only. Requires a credit card and a minimum daily average balance.
+        - PYME: business customers only. Requires a credit card and exempts the maintenance fee.
+        - Only one active profile per code and customer type combination is allowed.
+      operationId: create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateCustomerProfileRequestDto'
+      responses:
+        '201':
+          description: Profile created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerProfileResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+
+  /customer-profiles/{profileId}:
+    parameters:
+      - $ref: '#/components/parameters/ProfileId'
+    get:
+      tags: [CustomerProfiles]
+      summary: Find an active customer profile by id
+      operationId: findById
+      responses:
+        '200':
+          description: Profile found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerProfileResponseDto'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [CustomerProfiles]
+      summary: Update the conditions of a customer profile
+      operationId: update
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateCustomerProfileRequestDto'
+      responses:
+        '200':
+          description: Profile updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerProfileResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '422':
+          $ref: '#/components/responses/UnprocessableEntity'
+    delete:
+      tags: [CustomerProfiles]
+      summary: Delete a customer profile (soft delete)
+      operationId: delete
+      responses:
+        '204':
+          description: Profile deleted
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /account-type-parameters:
+    get:
+      tags: [AccountTypeParameters]
+      summary: Find all active account type parameters
+      operationId: findAll
+      responses:
+        '200':
+          description: List of active parameters (empty if there are none)
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/AccountTypeParameterResponseDto'
+    post:
+      tags: [AccountTypeParameters]
+      summary: Create the business parameter of an account type
+      description: |
+        The minimum opening amount can be zero. Only one active parameter set per account type is allowed.
+      operationId: create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CreateAccountTypeParameterRequestDto'
+      responses:
+        '201':
+          description: Parameter created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountTypeParameterResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+
+  /account-type-parameters/{parameterId}:
+    parameters:
+      - $ref: '#/components/parameters/ParameterId'
+    get:
+      tags: [AccountTypeParameters]
+      summary: Find an active account type parameter by id
+      operationId: findById
+      responses:
+        '200':
+          description: Parameter found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountTypeParameterResponseDto'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    put:
+      tags: [AccountTypeParameters]
+      summary: Update the business parameter of an account type
+      operationId: update
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UpdateAccountTypeParameterRequestDto'
+      responses:
+        '200':
+          description: Parameter updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AccountTypeParameterResponseDto'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+    delete:
+      tags: [AccountTypeParameters]
+      summary: Delete an account type parameter (soft delete)
+      operationId: delete
+      responses:
+        '204':
+          description: Parameter deleted
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+components:
+  parameters:
+    ProfileId:
+      name: profileId
+      in: path
+      required: true
+      schema:
+        type: string
+      example: 6650f1c2a1b2c3d4e5f60718
+    ParameterId:
+      name: parameterId
+      in: path
+      required: true
+      schema:
+        type: string
+      example: 6650f1c2a1b2c3d4e5f60911
+
+  responses:
+    BadRequest:
+      description: Invalid request body
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponseDto'
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponseDto'
+    Conflict:
+      description: An active resource with the same identity already exists
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponseDto'
+    UnprocessableEntity:
+      description: Business rule violated (conditions or customer type that do not match the profile)
+      content:
+        application/json:
+          schema:
+            $ref: '#/components/schemas/ErrorResponseDto'
+
+  schemas:
+    ProfileCodeEnum:
+      type: string
+      enum: [STANDARD, VIP, PYME]
+    CustomerTypeEnum:
+      type: string
+      enum: [PERSONAL, BUSINESS]
+    AccountTypeEnum:
+      type: string
+      enum: [SAVINGS, CHECKING, FIXED_TERM]
+
+    CreateCustomerProfileRequestDto:
+      type: object
+      required: [code, customerType]
+      properties:
+        code:
+          $ref: '#/components/schemas/ProfileCodeEnum'
+        customerType:
+          $ref: '#/components/schemas/CustomerTypeEnum'
+        isCreditCardRequired:
+          type: boolean
+        minimumDailyAverageBalance:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+          description: Required for VIP only (up to 12 integer digits and 2 decimals)
+          example: 2000.00
+        isMaintenanceFeeExempt:
+          type: boolean
+        description:
+          type: string
+          maxLength: 200
+
+    UpdateCustomerProfileRequestDto:
+      type: object
+      properties:
+        isCreditCardRequired:
+          type: boolean
+        minimumDailyAverageBalance:
+          type: number
+          minimum: 0
+          exclusiveMinimum: true
+        isMaintenanceFeeExempt:
+          type: boolean
+        description:
+          type: string
+          maxLength: 200
+
+    CustomerProfileResponseDto:
+      type: object
+      properties:
+        id:
+          type: string
+        code:
+          $ref: '#/components/schemas/ProfileCodeEnum'
+        customerType:
+          $ref: '#/components/schemas/CustomerTypeEnum'
+        isCreditCardRequired:
+          type: boolean
+        minimumDailyAverageBalance:
+          type: number
+        isMaintenanceFeeExempt:
+          type: boolean
+        description:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    CreateAccountTypeParameterRequestDto:
+      type: object
+      required: [accountType, minimumOpeningAmount, freeMonthlyTransactionLimit, extraTransactionFee]
+      properties:
+        accountType:
+          $ref: '#/components/schemas/AccountTypeEnum'
+        minimumOpeningAmount:
+          type: number
+          minimum: 0
+          description: Can be zero
+          example: 0
+        freeMonthlyTransactionLimit:
+          type: integer
+          minimum: 0
+          example: 5
+        extraTransactionFee:
+          type: number
+          minimum: 0
+          example: 3.50
+
+    UpdateAccountTypeParameterRequestDto:
+      type: object
+      required: [minimumOpeningAmount, freeMonthlyTransactionLimit, extraTransactionFee]
+      properties:
+        minimumOpeningAmount:
+          type: number
+          minimum: 0
+        freeMonthlyTransactionLimit:
+          type: integer
+          minimum: 0
+        extraTransactionFee:
+          type: number
+          minimum: 0
+
+    AccountTypeParameterResponseDto:
+      type: object
+      properties:
+        id:
+          type: string
+        accountType:
+          $ref: '#/components/schemas/AccountTypeEnum'
+        minimumOpeningAmount:
+          type: number
+        freeMonthlyTransactionLimit:
+          type: integer
+        extraTransactionFee:
+          type: number
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    ErrorResponseDto:
+      type: object
+      properties:
+        timestamp:
+          type: string
+          format: date-time
+        status:
+          type: integer
+        error:
+          type: string
+        message:
+          type: string
+        details:
+          type: array
+          items:
+            type: string
