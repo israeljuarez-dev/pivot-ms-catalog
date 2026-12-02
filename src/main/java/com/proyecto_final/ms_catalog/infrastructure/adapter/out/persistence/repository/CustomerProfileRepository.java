@@ -15,4 +15,7 @@ public interface CustomerProfileRepository extends RxJava3CrudRepository<Custome
     Flowable<CustomerProfileEntity> findByIsActiveTrue();
 
     Single<Boolean> existsByCodeAndCustomerTypeAndIsActiveTrue(ProfileCodeEnum code, CustomerTypeEnum customerType);
+
+    Maybe<CustomerProfileEntity> findByCodeAndCustomerTypeAndIsActiveTrue(
+            ProfileCodeEnum code, CustomerTypeEnum customerType);
 }

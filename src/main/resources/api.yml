@@ -57,6 +57,39 @@ paths:
         '422':
           $ref: '#/components/responses/UnprocessableEntity'
 
+  /customer-profiles/lookup:
+    get:
+      tags: [CustomerProfiles]
+      summary: Find the active profile configured for a code and customer type
+      description: |
+        Used by ms-account to validate the VIP and PYME conditions (credit card required,
+        minimum daily average balance, maintenance fee exemption) when opening an account.
+      operationId: findByCodeAndCustomerType
+      parameters:
+        - name: code
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/ProfileCodeEnum'
+        - name: customerType
+          in: query
+          required: true
+          schema:
+            $ref: '#/components/schemas/CustomerTypeEnum'
+      responses:
+        '200':
+          description: Profile conditions found
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/CustomerProfileResponseDto'
+        '404':
+          description: No active profile configured for that code and customer type
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponseDto'
+
   /customer-profiles/{profileId}:
     parameters:
       - $ref: '#/components/parameters/ProfileId'

@@ -59,8 +59,13 @@ public class CustomerProfileCacheAdapter implements CustomerProfileRepositoryPor
 
     @Override
     public Single<Boolean> existsActiveByCodeAndCustomerType(ProfileCodeEnum code, CustomerTypeEnum customerType) {
-        // Invariante de unicidad: se consulta siempre la fuente de verdad, nunca la cache
         return customerProfileRepository.existsByCodeAndCustomerTypeAndIsActiveTrue(code, customerType);
+    }
+
+    @Override
+    public Maybe<CustomerProfile> findActiveByCodeAndCustomerType(ProfileCodeEnum code, CustomerTypeEnum customerType) {
+        return customerProfileRepository.findByCodeAndCustomerTypeAndIsActiveTrue(code, customerType)
+                .map(customerProfilePersistenceMapper::toDomain);
     }
 
     private Maybe<CustomerProfileEntity> fetchAndCacheById(String profileId, String key) {

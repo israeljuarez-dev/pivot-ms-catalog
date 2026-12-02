@@ -16,4 +16,6 @@ public interface CustomerProfileRepositoryPort {
     Flowable<CustomerProfile> findAllActive();
 
     Single<Boolean> existsActiveByCodeAndCustomerType(ProfileCodeEnum code, CustomerTypeEnum customerType);
+
+    Maybe<CustomerProfile> findActiveByCodeAndCustomerType(ProfileCodeEnum code, CustomerTypeEnum customerType);
 }
